@@ -181,11 +181,12 @@ function TraySlimCan({
       hoverLerp
     );
 
-    // 4. Slow, tiny idle floating motion (identical amplitude for all 4 cans)
+    // 4. Slow, gentle idle floating motion (slightly livelier on mobile so tray feels alive)
+    const floatAmp = isMobile ? 0.042 : FLOAT_AMP;
     const idleFloat =
       reducedMotion || !ent.done
         ? 0
-        : Math.sin(t * 1.45 + initialSlotIndex * 0.9) * FLOAT_AMP;
+        : Math.sin(t * 1.45 + initialSlotIndex * 0.9) * floatAmp;
 
     // Exact uniform scale = 1.0, identical baseline BASE_Y, identical Z = 0 when settled
     g.position.set(
@@ -202,12 +203,14 @@ function TraySlimCan({
       <ProceduralSlimCan
         labelTexture={labelTexture}
         roughnessMap={roughnessMap}
-        segments={isMobile ? 40 : 64}
+        segments={isMobile ? 32 : 64}
+        isMobile={isMobile}
         onClick={(e) => {
           e.stopPropagation();
           onSelect(flavour.id);
         }}
         onPointerOver={(e) => {
+          if (e.pointerType === 'touch') return;
           e.stopPropagation();
           setHovered(true);
           document.body.style.cursor = 'pointer';
@@ -229,8 +232,9 @@ function OrthographicTrayStage({
   isMobile,
 }) {
   const { gl, camera, size } = useThree();
-  const maxAniso = Math.min(16, gl.capabilities.getMaxAnisotropy());
+  const maxAniso = Math.min(isMobile ? 4 : 16, gl.capabilities.getMaxAnisotropy());
   const canGroupsRef = useRef({});
+  const lastMetricsAtRef = useRef(0);
   const tmpTop = useMemo(() => new THREE.Vector3(), []);
   const tmpBot = useMemo(() => new THREE.Vector3(), []);
   const tmpLeft = useMemo(() => new THREE.Vector3(), []);
@@ -273,8 +277,14 @@ function OrthographicTrayStage({
   );
 
   // Project each can's exact 3D top/bottom/left/right into viewport pixels for QA verification
-  useFrame(() => {
+  // (throttled on mobile to avoid 60fps forced layout reflows)
+  useFrame((state) => {
     if (typeof window === 'undefined') return;
+    if (isMobile) {
+      const now = state.clock.getElapsedTime();
+      if (now - lastMetricsAtRef.current < 0.5) return;
+      lastMetricsAtRef.current = now;
+    }
     const canvasEl = gl.domElement;
     if (!canvasEl) return;
     const rect = canvasEl.getBoundingClientRect();
@@ -315,7 +325,7 @@ function OrthographicTrayStage({
 
   return (
     <>
-      <Environment resolution={isMobile ? 128 : 256} frames={1}>
+      <Environment resolution={isMobile ? 64 : 256} frames={1}>
         <Lightformer
           form="rect"
           intensity={2.4}
@@ -340,14 +350,16 @@ function OrthographicTrayStage({
           target={[0, 0, 0]}
           color="#fff6e0"
         />
-        <Lightformer
-          form="rect"
-          intensity={1.5}
-          position={[0, 1, -5]}
-          scale={[9, 6, 1]}
-          target={[0, 0, 0]}
-          color="#ff99c2"
-        />
+        {!isMobile && (
+          <Lightformer
+            form="rect"
+            intensity={1.5}
+            position={[0, 1, -5]}
+            scale={[9, 6, 1]}
+            target={[0, 0, 0]}
+            color="#ff99c2"
+          />
+        )}
       </Environment>
 
       <hemisphereLight args={['#fffaf0', '#2b2438', 0.72]} />
@@ -403,7 +415,7 @@ export default function FourPackCans({
   return (
     <Canvas
       orthographic
-      dpr={[1, 2]}
+      dpr={isMobile ? [1, 1.5] : [1, 2]}
       camera={{ position: [0, 0, 10], zoom: 100, near: 0.1, far: 50 }}
       gl={{
         alpha: true,

@@ -65,6 +65,7 @@ export function ProceduralSlimCan({
   labelTexture,
   roughnessMap,
   segments = 72,
+  isMobile = false,
   onClick,
   onPointerOver,
   onPointerOut,
@@ -77,6 +78,11 @@ export function ProceduralSlimCan({
     pullTabGeo,
     labelGeo,
   } = useMemo(() => {
+    const detailCurveSegments = isMobile ? 12 : 28;
+    const tabCurveSegments = isMobile ? 12 : 24;
+    const detailBevelSegments = isMobile ? 1 : 2;
+    const tabBevelSegments = isMobile ? 1 : 3;
+
     // 1. Top tapered neck, rounded shoulder & thin rolled rim (smooth profile curve)
     const topProfile = [
       new THREE.Vector2(0.562, 1.175),
@@ -137,8 +143,8 @@ export function ProceduralSlimCan({
       bevelEnabled: true,
       bevelThickness: 0.002,
       bevelSize: 0.002,
-      bevelSegments: 2,
-      curveSegments: 28,
+      bevelSegments: detailBevelSegments,
+      curveSegments: detailCurveSegments,
     });
     sGeo.rotateX(-Math.PI / 2);
 
@@ -162,8 +168,8 @@ export function ProceduralSlimCan({
       bevelEnabled: true,
       bevelThickness: 0.004,
       bevelSize: 0.004,
-      bevelSegments: 3,
-      curveSegments: 24,
+      bevelSegments: tabBevelSegments,
+      curveSegments: tabCurveSegments,
     });
     pGeo.rotateX(-Math.PI / 2);
 
@@ -179,7 +185,7 @@ export function ProceduralSlimCan({
       pullTabGeo: pGeo,
       labelGeo: cGeo,
     };
-  }, [segments]);
+  }, [segments, isMobile]);
 
   useEffect(() => {
     return () => {
@@ -199,89 +205,157 @@ export function ProceduralSlimCan({
       onPointerOut={onPointerOut}
     >
       {/* Glossy printed aluminium label sleeve — rotated PI so u=0.5 faces dead-forward (+Z) */}
-      <mesh geometry={labelGeo} rotation={[0, Math.PI, 0]} castShadow receiveShadow>
-        <meshPhysicalMaterial
-          map={labelTexture}
-          metalness={0.6}
-          roughness={0.35}
-          roughnessMap={roughnessMap}
-          clearcoat={0.6}
-          clearcoatRoughness={0.2}
-          envMapIntensity={1.15}
-        />
+      <mesh geometry={labelGeo} rotation={[0, Math.PI, 0]} castShadow={!isMobile} receiveShadow={!isMobile}>
+        {isMobile ? (
+          <meshStandardMaterial
+            map={labelTexture}
+            metalness={0.55}
+            roughness={0.3}
+            roughnessMap={roughnessMap}
+            envMapIntensity={1.2}
+          />
+        ) : (
+          <meshPhysicalMaterial
+            map={labelTexture}
+            metalness={0.6}
+            roughness={0.35}
+            roughnessMap={roughnessMap}
+            clearcoat={0.6}
+            clearcoatRoughness={0.2}
+            envMapIntensity={1.15}
+          />
+        )}
       </mesh>
 
       {/* Bare brushed aluminium neck, rounded shoulder & rolled rim */}
-      <mesh geometry={topNeckGeo} castShadow receiveShadow>
-        <meshPhysicalMaterial
-          color="#edf1f6"
-          metalness={1}
-          roughness={0.25}
-          roughnessMap={roughnessMap}
-          clearcoat={0.3}
-          clearcoatRoughness={0.18}
-          envMapIntensity={1.2}
-        />
+      <mesh geometry={topNeckGeo} castShadow={!isMobile} receiveShadow={!isMobile}>
+        {isMobile ? (
+          <meshStandardMaterial
+            color="#edf1f6"
+            metalness={0.95}
+            roughness={0.26}
+            roughnessMap={roughnessMap}
+            envMapIntensity={1.2}
+          />
+        ) : (
+          <meshPhysicalMaterial
+            color="#edf1f6"
+            metalness={1}
+            roughness={0.25}
+            roughnessMap={roughnessMap}
+            clearcoat={0.3}
+            clearcoatRoughness={0.18}
+            envMapIntensity={1.2}
+          />
+        )}
       </mesh>
 
       {/* Bare brushed aluminium concave bottom & lower heel */}
-      <mesh geometry={bottomBaseGeo} castShadow receiveShadow>
-        <meshPhysicalMaterial
-          color="#e4eaf2"
-          metalness={1}
-          roughness={0.25}
-          roughnessMap={roughnessMap}
-          clearcoat={0.3}
-          clearcoatRoughness={0.2}
-          envMapIntensity={1.2}
-        />
+      <mesh geometry={bottomBaseGeo} castShadow={!isMobile} receiveShadow={!isMobile}>
+        {isMobile ? (
+          <meshStandardMaterial
+            color="#e4eaf2"
+            metalness={0.95}
+            roughness={0.26}
+            roughnessMap={roughnessMap}
+            envMapIntensity={1.2}
+          />
+        ) : (
+          <meshPhysicalMaterial
+            color="#e4eaf2"
+            metalness={1}
+            roughness={0.25}
+            roughnessMap={roughnessMap}
+            clearcoat={0.3}
+            clearcoatRoughness={0.2}
+            envMapIntensity={1.2}
+          />
+        )}
       </mesh>
 
       {/* Separate recessed top lid mesh */}
-      <mesh geometry={lidPlateGeo} receiveShadow>
-        <meshPhysicalMaterial
-          color="#e8edf3"
-          metalness={1}
-          roughness={0.26}
-          roughnessMap={roughnessMap}
-          clearcoat={0.3}
-          clearcoatRoughness={0.2}
-          envMapIntensity={1.2}
-        />
+      <mesh geometry={lidPlateGeo} receiveShadow={!isMobile}>
+        {isMobile ? (
+          <meshStandardMaterial
+            color="#e8edf3"
+            metalness={0.95}
+            roughness={0.28}
+            roughnessMap={roughnessMap}
+            envMapIntensity={1.2}
+          />
+        ) : (
+          <meshPhysicalMaterial
+            color="#e8edf3"
+            metalness={1}
+            roughness={0.26}
+            roughnessMap={roughnessMap}
+            clearcoat={0.3}
+            clearcoatRoughness={0.2}
+            envMapIntensity={1.2}
+          />
+        )}
       </mesh>
 
       {/* Stamped opening-scoring detail on top lid */}
       <mesh geometry={scoreRingGeo} position={[0, 1.385, 0]}>
-        <meshPhysicalMaterial
-          color="#cfd7e2"
-          metalness={1}
-          roughness={0.3}
-          clearcoat={0.25}
-          envMapIntensity={1.1}
-        />
+        {isMobile ? (
+          <meshStandardMaterial
+            color="#cfd7e2"
+            metalness={0.95}
+            roughness={0.32}
+            envMapIntensity={1.1}
+          />
+        ) : (
+          <meshPhysicalMaterial
+            color="#cfd7e2"
+            metalness={1}
+            roughness={0.3}
+            clearcoat={0.25}
+            envMapIntensity={1.1}
+          />
+        )}
       </mesh>
 
       {/* Aluminum pull-tab + central rivet pin */}
       <mesh geometry={pullTabGeo} position={[0, 1.39, -0.02]}>
-        <meshPhysicalMaterial
-          color="#f2f5f9"
-          metalness={1}
-          roughness={0.22}
-          roughnessMap={roughnessMap}
-          clearcoat={0.35}
-          clearcoatRoughness={0.15}
-          envMapIntensity={1.25}
-        />
+        {isMobile ? (
+          <meshStandardMaterial
+            color="#f2f5f9"
+            metalness={0.95}
+            roughness={0.24}
+            roughnessMap={roughnessMap}
+            envMapIntensity={1.25}
+          />
+        ) : (
+          <meshPhysicalMaterial
+            color="#f2f5f9"
+            metalness={1}
+            roughness={0.22}
+            roughnessMap={roughnessMap}
+            clearcoat={0.35}
+            clearcoatRoughness={0.15}
+            envMapIntensity={1.25}
+          />
+        )}
       </mesh>
       <mesh position={[0, 1.398, -0.02]}>
-        <cylinderGeometry args={[0.036, 0.04, 0.024, 24]} />
-        <meshPhysicalMaterial
-          color="#dce3ec"
-          metalness={1}
-          roughness={0.24}
-          clearcoat={0.3}
-          envMapIntensity={1.2}
-        />
+        <cylinderGeometry args={[0.036, 0.04, 0.024, isMobile ? 12 : 24]} />
+        {isMobile ? (
+          <meshStandardMaterial
+            color="#dce3ec"
+            metalness={0.95}
+            roughness={0.26}
+            envMapIntensity={1.2}
+          />
+        ) : (
+          <meshPhysicalMaterial
+            color="#dce3ec"
+            metalness={1}
+            roughness={0.24}
+            clearcoat={0.3}
+            envMapIntensity={1.2}
+          />
+        )}
       </mesh>
     </group>
   );
@@ -307,8 +381,8 @@ export default function Can({
   const [hasExternalGlb, setHasExternalGlb] = useState(false);
 
   const maxAnisotropy = useMemo(
-    () => Math.min(16, gl.capabilities.getMaxAnisotropy()),
-    [gl]
+    () => Math.min(isMobile ? 4 : 16, gl.capabilities.getMaxAnisotropy()),
+    [gl, isMobile]
   );
 
   // Check once whether a real GLB binary exists at /public/models/can.glb
@@ -365,19 +439,32 @@ export default function Can({
     const vis = scrollCanState.visibility ?? 1;
     const desiredScale = scrollCanState.targetScale * vpWidthScale * vis;
 
-    // Mouse cursor tilt (smooth damped)
+    // Mouse / touch / scroll tilt (smooth damped)
     const mx = reducedMotion ? 0 : mousePointerRef.targetX;
     const my = reducedMotion ? 0 : mousePointerRef.targetY;
 
     const inRange = scrollCanState.inRangeProgress;
     const inInside = scrollCanState.inIngredientsProgress || 0;
 
+    // Gentle idle floating motion on mobile so the can feels buoyant & alive even before touch/scroll
+    let mobileFloatX = 0;
+    let mobileFloatY = 0;
+    let mobileTiltX = 0;
+    let mobileTiltZ = 0;
+    if (isMobile && !reducedMotion) {
+      const insideDamp = THREE.MathUtils.lerp(1, 0.58, inInside);
+      mobileFloatY = Math.sin(t * 1.55) * 0.088 * insideDamp;
+      mobileFloatX = Math.cos(t * 0.9) * 0.032 * insideDamp;
+      mobileTiltX = Math.sin(t * 1.15 + 0.4) * 0.065 * insideDamp;
+      mobileTiltZ = Math.cos(t * 1.05) * 0.055 * insideDamp;
+    }
+
     // Gentle idle spin in Hero/Showcase; inside Flavour Panels & Ingredients settle cleanly toward
     // front-facing (2π multiple) so every flavour label stays proudly readable while mid-spin 360°
     // swaps deliver the dramatic rotation!
     if (!reducedMotion) {
       if (inRange < 0.5 && inInside < 0.5) {
-        idleSpinRef.current += delta * 0.22;
+        idleSpinRef.current += delta * (isMobile ? 0.34 : 0.22);
       } else if (Math.abs(canSpinRef.remainingSpin) < 0.05) {
         const nearestFront = Math.round(idleSpinRef.current / (Math.PI * 2)) * (Math.PI * 2);
         idleSpinRef.current = THREE.MathUtils.lerp(
@@ -395,16 +482,16 @@ export default function Can({
     }
 
     const cur = current.current;
-    cur.x = THREE.MathUtils.lerp(cur.x, scrollCanState.targetX + mx * 0.14, lerpFactor);
-    cur.y = THREE.MathUtils.lerp(cur.y, scrollCanState.targetY - my * 0.09, lerpFactor);
+    cur.x = THREE.MathUtils.lerp(cur.x, scrollCanState.targetX + mx * 0.14 + mobileFloatX, lerpFactor);
+    cur.y = THREE.MathUtils.lerp(cur.y, scrollCanState.targetY - my * 0.09 + mobileFloatY, lerpFactor);
     cur.z = THREE.MathUtils.lerp(cur.z, scrollCanState.targetZ, lerpFactor);
-    cur.rotX = THREE.MathUtils.lerp(cur.rotX, scrollCanState.targetRotX + my * 0.2, lerpFactor);
+    cur.rotX = THREE.MathUtils.lerp(cur.rotX, scrollCanState.targetRotX + my * 0.2 + mobileTiltX, lerpFactor);
     cur.rotY = THREE.MathUtils.lerp(
       cur.rotY,
       scrollCanState.targetRotY + mx * 0.3,
       lerpFactor
     );
-    cur.rotZ = THREE.MathUtils.lerp(cur.rotZ, scrollCanState.targetRotZ - mx * 0.09, lerpFactor);
+    cur.rotZ = THREE.MathUtils.lerp(cur.rotZ, scrollCanState.targetRotZ - mx * 0.09 + mobileTiltZ, lerpFactor);
     cur.scale = THREE.MathUtils.lerp(cur.scale, desiredScale, lerpFactor);
 
     groupRef.current.position.set(cur.x, cur.y, cur.z);
@@ -423,6 +510,7 @@ export default function Can({
   };
 
   const handleOver = (e) => {
+    if (e.pointerType === 'touch') return;
     e.stopPropagation();
     document.body.style.cursor = 'pointer';
   };
@@ -431,7 +519,7 @@ export default function Can({
     document.body.style.cursor = '';
   };
 
-  const segments = isMobile ? 40 : 72;
+  const segments = isMobile ? 36 : 72;
 
   return (
     <group ref={groupRef}>
@@ -454,6 +542,7 @@ export default function Can({
             labelTexture={labelTexture}
             roughnessMap={roughnessMap}
             segments={segments}
+            isMobile={isMobile}
             onClick={handleClick}
             onPointerOver={handleOver}
             onPointerOut={handleOut}

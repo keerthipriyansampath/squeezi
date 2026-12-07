@@ -37,6 +37,7 @@ export default function WhatsInTheCan({ hasWebGL }) {
               trigger: row,
               start: 'top 94%',
               toggleActions: 'play none none reverse',
+              fastScrollEnd: true,
             },
           }
         );
@@ -50,13 +51,13 @@ export default function WhatsInTheCan({ hasWebGL }) {
     <section
       ref={sectionRef}
       id="inside"
-      className="relative min-h-[96svh] w-full bg-[#FFF6E0] text-[#14101C] pt-24 pb-16 sm:pt-28 sm:pb-20 lg:pt-28 lg:pb-20 px-5 sm:px-8 lg:px-10 overflow-x-clip flex items-center"
+      className="relative min-h-[90svh] sm:min-h-[96svh] w-full bg-[#FFF6E0] text-[#14101C] pt-16 pb-14 sm:pt-28 sm:pb-20 lg:pt-28 lg:pb-20 px-5 sm:px-8 lg:px-10 overflow-x-clip flex items-center"
     >
-      <div className="relative z-30 mx-auto w-full max-w-[1360px] grid grid-cols-1 lg:grid-cols-12 items-center gap-10 lg:gap-10">
+      <div className="relative z-30 mx-auto w-full max-w-[1360px] grid grid-cols-1 lg:grid-cols-12 items-center gap-8 sm:gap-10 lg:gap-10">
         {/* Left Stage: Open space for the shared reclining 3D slim aluminium can */}
         <div
           data-inside-can-stage
-          className="lg:col-span-5 relative flex items-center justify-center min-h-[250px] sm:min-h-[300px] lg:min-h-[460px] pointer-events-none"
+          className="lg:col-span-5 relative flex items-center justify-center min-h-[220px] sm:min-h-[300px] lg:min-h-[460px] pointer-events-none"
         >
           {/* Subtle rotating HTML/CSS "100% real fruit" badge cleanly tucked above the reclining can */}
           <div className="hidden lg:block absolute top-[2%] left-[2%] -rotate-12">

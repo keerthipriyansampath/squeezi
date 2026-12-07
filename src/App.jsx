@@ -1,6 +1,9 @@
-import React, { Suspense, lazy, useCallback, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { MotionConfig, motion } from 'framer-motion';
+import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+gsap.registerPlugin(ScrollTrigger);
 
 import { FlavourProvider, useFlavour } from './context/FlavourContext';
 import { useMouseTracker } from './hooks/useMouseParallax';
@@ -83,6 +86,53 @@ function SqueeziExperience() {
   const { lenisRef } = useScrollProgress(reducedMotion);
 
   const [hasWebGL] = useState(() => detectWebGL());
+  const showcaseRef = useRef(null);
+
+  // Subtle mobile-only ScrollTrigger parallax on Showcase Band watermark & copy so mobile feels alive
+  useEffect(() => {
+    if (reducedMotion || !showcaseRef.current) return;
+    const mm = gsap.matchMedia();
+    mm.add('(max-width: 1023px)', () => {
+      const section = showcaseRef.current;
+      const watermark = section?.querySelector('[data-showcase-watermark]');
+      const copy = section?.querySelector('[data-showcase-copy]');
+
+      if (watermark) {
+        gsap.fromTo(
+          watermark,
+          { xPercent: -8 },
+          {
+            xPercent: 8,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: section,
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: 0.4,
+            },
+          }
+        );
+      }
+      if (copy) {
+        gsap.fromTo(
+          copy,
+          { y: 24, opacity: 0.85 },
+          {
+            y: -10,
+            opacity: 1,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: section,
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: 0.35,
+            },
+          }
+        );
+      }
+    });
+    return () => mm.revert();
+  }, [reducedMotion]);
 
   const handleNavigate = useCallback(
     (href) => {
@@ -160,11 +210,13 @@ function SqueeziExperience() {
 
         {/* 2. Showcase Band */}
         <section
+          ref={showcaseRef}
           id="scroll-story"
-          className="relative min-h-[115svh] w-full bg-[#0A2E1F] text-[#FFF6E0] py-24 sm:py-32 px-5 sm:px-8 lg:px-12 overflow-x-clip flex items-center"
+          className="relative min-h-[76svh] lg:min-h-[115svh] w-full bg-[#0A2E1F] text-[#FFF6E0] py-16 sm:py-24 lg:py-32 px-5 sm:px-8 lg:px-12 overflow-x-clip flex items-center"
         >
           {/* Layer 10 background outline watermark BEHIND the z-20 rotating 3D can */}
           <p
+            data-showcase-watermark
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 z-10 font-display font-black uppercase text-center text-[#FFF6E0]/[0.05] leading-none tracking-[-0.05em] select-none whitespace-nowrap"
             style={{ fontSize: 'clamp(5rem, 20vw, 18rem)' }}
@@ -174,7 +226,7 @@ function SqueeziExperience() {
 
           {/* Layer 30 Foreground Story Copy on Left — can glides cleanly into right stage */}
           <div className="pointer-events-none relative z-30 mx-auto w-full max-w-[1360px]">
-            <div className="lg:max-w-[56%] flex flex-col gap-6 sm:gap-8">
+            <div data-showcase-copy className="lg:max-w-[56%] flex flex-col gap-6 sm:gap-8">
               <span className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-[#FF6FA8]">
                 01 / THE 330 ML SLIM CAN · SCROLL-SYNCED
               </span>

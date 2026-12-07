@@ -29,7 +29,7 @@ export default function RealFruitBadge({ reducedMotion = false, className = '' }
   return (
     <div
       ref={parallaxRef}
-      className={`pointer-events-none select-none w-[90px] h-[90px] sm:w-[108px] sm:h-[108px] lg:w-[118px] lg:h-[118px] ${className}`}
+      className={`pointer-events-none select-none w-[82px] h-[82px] sm:w-[108px] sm:h-[108px] lg:w-[118px] lg:h-[118px] ${className}`}
       aria-label="100% real fruit"
     >
       <svg

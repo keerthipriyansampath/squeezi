@@ -4,6 +4,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
+ScrollTrigger.config({ ignoreMobileResize: true });
 
 /**
  * Shared scroll-driven animation state consumed inside Three.js useFrame at 60fps
@@ -65,6 +66,9 @@ export function useScrollProgress(reducedMotion = false) {
         duration: 1.15,
         easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
         smoothWheel: true,
+        syncTouch: true,
+        syncTouchLerp: 0.085,
+        touchInertiaExponent: 1.5,
         touchMultiplier: 1.35,
       });
       lenisRef.current = lenis;
@@ -131,17 +135,17 @@ export function useScrollProgress(reducedMotion = false) {
             scrollCanState.targetRotZ = gsap.utils.interpolate(-0.15, -0.32, ep);
             scrollCanState.targetScale = gsap.utils.interpolate(0.94, 0.9, ep);
           } else {
-            // Tablet/Mobile (<1024px): keep Hero crisp and cleanly fade out fixed floating can + fruit
-            // as vertical Showcase copy scrolls up, so text is 100% unobstructed!
-            const fadeOut = Math.max(0, 1 - p * 2.4);
+            // Tablet/Mobile (<1024px): keep Hero lively on scroll and cleanly fade out fixed floating can + fruit
+            // before Showcase copy reaches center stage, so text stays 100% unobstructed!
+            const fadeOut = Math.max(0, 1 - p * 2.2);
             scrollCanState.visibility = fadeOut;
-            scrollCanState.fruitVisibility = Math.max(0, 1 - p * 3.2);
+            scrollCanState.fruitVisibility = Math.max(0, 1 - p * 2.6);
             scrollCanState.targetX = 0;
-            scrollCanState.targetY = heroBaseY + p * 0.4;
+            scrollCanState.targetY = heroBaseY + p * 0.55;
             scrollCanState.targetZ = 0;
-            scrollCanState.targetRotX = 0.06;
-            scrollCanState.targetRotY = p * Math.PI * 1.8;
-            scrollCanState.targetRotZ = -0.14;
+            scrollCanState.targetRotX = 0.06 + ep * 0.22;
+            scrollCanState.targetRotY = p * Math.PI * 2.2;
+            scrollCanState.targetRotZ = -0.14 - ep * 0.18;
             scrollCanState.targetScale = vw < 640 ? 0.62 : 0.64;
           }
         },
@@ -241,16 +245,18 @@ export function useScrollProgress(reducedMotion = false) {
                 const r = stage.getBoundingClientRect();
                 stageY = -((r.top + r.height / 2) / vh - 0.5) * 3.8;
               }
-              // Fade reclining can smoothly into its dedicated upper stage on mobile/tablet; keep fruit hidden
-              scrollCanState.visibility = Math.min(1, Math.max(0, (ep - 0.25) / 0.6));
+              // Fade reclining can smoothly into its dedicated upper stage on mobile/tablet with live roll
+              scrollCanState.visibility = Math.min(1, Math.max(0, (ep - 0.2) / 0.55));
               scrollCanState.fruitVisibility = 0;
               scrollCanState.targetX = 0;
               scrollCanState.targetY = stageY;
               scrollCanState.targetZ = 0;
-              scrollCanState.targetRotX = 0.14;
-              scrollCanState.targetRotY = Math.PI * 4.0;
+              scrollCanState.targetRotX = 0.12 + ep * 0.08;
+              scrollCanState.targetRotY = reducedMotion
+                ? Math.PI * 4.0
+                : Math.PI * 3.8 + ep * Math.PI * 0.5;
               scrollCanState.targetRotZ = -1.22;
-              scrollCanState.targetScale = vw < 640 ? 0.56 : 0.62;
+              scrollCanState.targetScale = vw < 640 ? 0.58 : 0.62;
             }
           },
         });
@@ -287,14 +293,18 @@ export function useScrollProgress(reducedMotion = false) {
               if (stage) {
                 const r = stage.getBoundingClientRect();
                 stageY = -((r.top + r.height / 2) / vh - 0.5) * 3.8;
-                // Hide cleanly once the dedicated stage scrolls above the navbar
-                scrollCanState.visibility = r.bottom < 120 ? 0 : 1;
+                // Smoothly fade out as the dedicated stage scrolls up toward the navbar
+                scrollCanState.visibility = Math.min(1, Math.max(0, (r.bottom - 95) / 130));
               }
               scrollCanState.fruitVisibility = 0;
               scrollCanState.targetX = 0;
               scrollCanState.targetY = stageY;
+              scrollCanState.targetRotX = 0.2 + p * 0.08;
+              scrollCanState.targetRotY = reducedMotion
+                ? Math.PI * 4.0
+                : Math.PI * 4.3 + p * Math.PI * 0.9;
               scrollCanState.targetRotZ = -1.22;
-              scrollCanState.targetScale = vw < 640 ? 0.56 : 0.62;
+              scrollCanState.targetScale = vw < 640 ? 0.58 : 0.62;
             }
           },
         });
@@ -311,6 +321,12 @@ export function useScrollProgress(reducedMotion = false) {
           scrub: true,
           refreshPriority: -2,
           onUpdate: (self) => {
+            if (window.innerWidth < 1024) {
+              // On mobile/tablet, the can already faded cleanly out above the ingredients;
+              // never pop it back in over the range transition!
+              scrollCanState.visibility = 0;
+              return;
+            }
             const p = self.progress;
             const ep = easeInOut(p);
             scrollCanState.visibility = Math.max(0, 1 - ep);
@@ -321,7 +337,9 @@ export function useScrollProgress(reducedMotion = false) {
             scrollCanState.visibility = 0;
           },
           onEnterBack: () => {
-            scrollCanState.visibility = 1;
+            if (window.innerWidth >= 1024) {
+              scrollCanState.visibility = 1;
+            }
           },
         });
       }
@@ -342,6 +360,25 @@ export function useScrollProgress(reducedMotion = false) {
       ScrollTrigger.refresh();
     };
 
+    let lastWidth = window.innerWidth;
+    const handleResize = () => {
+      const nextWidth = window.innerWidth;
+      const isDesktop = nextWidth >= 1024;
+      // Ignore vertical-only mobile browser URL-bar resizes so ScrollTrigger never jumps mid-scroll
+      if (!isDesktop && nextWidth === lastWidth) return;
+      lastWidth = nextWidth;
+      syncInitial();
+      lenis?.resize();
+    };
+
+    const handleOrientationChange = () => {
+      lastWidth = window.innerWidth;
+      setTimeout(() => {
+        syncInitial();
+        lenis?.resize();
+      }, 150);
+    };
+
     // Guard visibility during rapid direct nav jumps (e.g., Hero -> Range / Footer)
     const syncVisibilityGuard = () => {
       const rangeTray = document.querySelector('#range');
@@ -354,11 +391,24 @@ export function useScrollProgress(reducedMotion = false) {
     };
 
     syncInitial();
-    window.addEventListener('resize', syncInitial, { passive: true });
+    let cancelled = false;
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (!cancelled) {
+          syncInitial();
+          lenis?.resize();
+        }
+      });
+    }
+
+    window.addEventListener('resize', handleResize, { passive: true });
+    window.addEventListener('orientationchange', handleOrientationChange, { passive: true });
     window.addEventListener('scroll', syncVisibilityGuard, { passive: true });
 
     return () => {
-      window.removeEventListener('resize', syncInitial);
+      cancelled = true;
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('orientationchange', handleOrientationChange);
       window.removeEventListener('scroll', syncVisibilityGuard);
       ctx.revert();
       if (onTick) gsap.ticker.remove(onTick);

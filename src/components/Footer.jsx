@@ -268,7 +268,7 @@ export default function Footer({ onNavigate }) {
                 aria-invalid={feedback?.type === 'error' ? 'true' : undefined}
                 aria-describedby="squeezi-newsletter-note squeezi-newsletter-status"
                 placeholder="your@inbox.com"
-                className="flex-1 h-[50px] rounded-full bg-white border-[2.5px] border-[#14101C] shadow-[3px_3px_0px_#14101C] px-5 font-sans font-medium text-sm sm:text-base text-[#14101C] placeholder:text-[#14101C]/45 focus:outline-none focus:ring-2 focus:ring-[#14101C]"
+                className="w-full sm:flex-1 h-[50px] shrink-0 rounded-full bg-white border-[2.5px] border-[#14101C] shadow-[3px_3px_0px_#14101C] px-5 font-sans font-medium text-sm sm:text-base text-[#14101C] placeholder:text-[#14101C]/45 focus:outline-none focus:ring-2 focus:ring-[#14101C]"
               />
 
               {/* Hidden honeypot field */}

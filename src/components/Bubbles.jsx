@@ -9,7 +9,7 @@ import { scrollCanState } from '../hooks/useScrollProgress';
  * Uses a single InstancedMesh for ultra-low draw calls and smooth 60fps performance.
  */
 export default function Bubbles({ isMobile = false, reducedMotion = false }) {
-  const count = isMobile ? 10 : 24;
+  const count = isMobile ? 6 : 24;
   const meshRef = useRef();
   const dummy = useMemo(() => new THREE.Object3D(), []);
 
@@ -20,16 +20,20 @@ export default function Bubbles({ isMobile = false, reducedMotion = false }) {
       return (seed - 1) / 2147483646;
     };
 
+    const spreadX = isMobile ? 1.45 : 5.8;
+    const spreadY = isMobile ? 3.0 : 4.4;
+    const baseYOffset = isMobile ? 0.35 : 0;
+
     return Array.from({ length: count }).map(() => ({
-      x: (rand() - 0.5) * 5.8,
-      y: (rand() - 0.5) * 4.4,
-      z: (rand() - 0.5) * 2.4 - 0.2,
-      radius: 0.02 + rand() * 0.048,
+      x: (rand() - 0.5) * spreadX,
+      y: (rand() - 0.5) * spreadY + baseYOffset,
+      z: (rand() - 0.5) * (isMobile ? 1.2 : 2.4) - 0.2,
+      radius: 0.02 + rand() * (isMobile ? 0.036 : 0.048),
       speed: 0.18 + rand() * 0.26,
       phase: rand() * Math.PI * 2,
       wobbleAmp: 0.05 + rand() * 0.1,
     }));
-  }, [count]);
+  }, [count, isMobile]);
 
   useFrame((state, rawDelta) => {
     if (!meshRef.current) return;
@@ -42,12 +46,15 @@ export default function Bubbles({ isMobile = false, reducedMotion = false }) {
     meshRef.current.visible = vis > 0.02;
     if (vis <= 0.02) return;
 
+    const topBound = isMobile ? 1.85 : 2.35;
+    const bottomBound = isMobile ? -1.15 : -2.35;
+
     for (let i = 0; i < count; i++) {
       const b = bubbles[i];
       if (!reducedMotion) {
         b.y += b.speed * delta;
-        if (b.y > 2.35) {
-          b.y = -2.35;
+        if (b.y > topBound) {
+          b.y = bottomBound;
         }
       }
 
@@ -62,19 +69,31 @@ export default function Bubbles({ isMobile = false, reducedMotion = false }) {
   });
 
   return (
-    <instancedMesh ref={meshRef} args={[null, null, count]}>
-      <sphereGeometry args={[1, isMobile ? 10 : 16, isMobile ? 10 : 16]} />
-      <meshPhysicalMaterial
-        color="#ffffff"
-        metalness={0.2}
-        roughness={0.02}
-        clearcoat={1}
-        clearcoatRoughness={0.01}
-        transparent
-        opacity={0.34}
-        envMapIntensity={2.6}
-        depthWrite={false}
-      />
+    <instancedMesh key={isMobile ? 'm-bubbles' : 'd-bubbles'} ref={meshRef} args={[null, null, count]}>
+      <sphereGeometry args={[1, isMobile ? 8 : 16, isMobile ? 8 : 16]} />
+      {isMobile ? (
+        <meshStandardMaterial
+          color="#ffffff"
+          metalness={0.22}
+          roughness={0.08}
+          transparent
+          opacity={0.4}
+          envMapIntensity={2.0}
+          depthWrite={false}
+        />
+      ) : (
+        <meshPhysicalMaterial
+          color="#ffffff"
+          metalness={0.2}
+          roughness={0.02}
+          clearcoat={1}
+          clearcoatRoughness={0.01}
+          transparent
+          opacity={0.34}
+          envMapIntensity={2.6}
+          depthWrite={false}
+        />
+      )}
     </instancedMesh>
   );
 }

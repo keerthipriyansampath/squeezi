@@ -57,18 +57,23 @@ function DotRatingRow({ label, score }) {
 function PanelContent({ flavour, isPinned }) {
   const longestWord = Math.max(...flavour.panelLines.map((w) => w.length));
   // Clamp font size dynamically for wider names (e.g., "WATERMELON") so text stays strictly
-  // inside the left column with wide open air before the right-docked 3D can and fruit slices.
-  const headlineSize =
-    longestWord >= 9
+  // inside the left column on desktop AND never overflows 390px mobile screens.
+  const headlineSize = isPinned
+    ? longestWord >= 9
       ? 'clamp(2.35rem, 4.9vw, 4.55rem)'
       : longestWord >= 6
       ? 'clamp(2.9rem, 6.2vw, 5.75rem)'
-      : 'clamp(3.3rem, 7.2vw, 6.5rem)';
+      : 'clamp(3.3rem, 7.2vw, 6.5rem)'
+    : longestWord >= 9
+    ? 'clamp(1.72rem, 7.4vw, 3.8rem)'
+    : longestWord >= 6
+    ? 'clamp(2.25rem, 9.5vw, 4.5rem)'
+    : 'clamp(2.6rem, 11vw, 5rem)';
 
   return (
     <article
       className={`relative w-full shrink-0 ${
-        isPinned ? 'h-screen' : 'min-h-[86svh] py-20'
+        isPinned ? 'h-screen' : 'min-h-[82svh] pt-16 pb-24 sm:py-20'
       } flex items-center px-5 sm:px-8 lg:px-10`}
       style={!isPinned ? { backgroundColor: flavour.bg } : undefined}
     >
@@ -89,7 +94,11 @@ function PanelContent({ flavour, isPinned }) {
         </div>
       )}
 
-      <div className="relative z-10 mx-auto w-full max-w-[1360px] h-full flex items-center pt-16 pb-16 lg:pt-20 lg:pb-16">
+      <div
+        className={`relative z-10 mx-auto w-full max-w-[1360px] h-full flex items-center ${
+          isPinned ? 'pt-16 pb-16 lg:pt-20 lg:pb-16' : 'pt-6 pb-4 sm:pt-12 sm:pb-12'
+        }`}
+      >
         {/* Top-Right Editorial Panel Counter (e.g. 01 / 04) — positioned high-right, clear of can */}
         <div className="hidden lg:flex items-baseline gap-1.5 absolute top-[96px] right-0 text-[#14101C] select-none">
           <span className="font-display font-black text-5xl leading-none tracking-[-0.04em]">
@@ -99,7 +108,7 @@ function PanelContent({ flavour, isPinned }) {
         </div>
 
         {/* Left Content Column (strictly left <= 53% width so right-orbiting fruit NEVER overlaps text) */}
-        <div className="w-full lg:w-[53%] max-w-[660px] flex flex-col gap-5 sm:gap-6">
+        <div className="mobile-panel-content w-full lg:w-[53%] max-w-[660px] flex flex-col gap-5 sm:gap-6">
           {/* Eyebrow + Tasting Words + Mobile Counter */}
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-4">
@@ -264,7 +273,7 @@ export default function FlavourPanels({ lenisRef }) {
     };
   }, [isDesktop, reducedMotion, selectFlavour]);
 
-  // Mobile / reduced-motion: update active flavour gently as stacked panels scroll into view
+  // Mobile / reduced-motion: sync active flavour & smooth scroll-driven motion on stacked panels
   useEffect(() => {
     if (isDesktop && !reducedMotion) return;
     const container = sectionRef.current;
@@ -273,24 +282,64 @@ export default function FlavourPanels({ lenisRef }) {
     const cards = Array.from(container.querySelectorAll('[data-panel-index]'));
     if (!cards.length) return;
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const idx = Number(entry.target.getAttribute('data-panel-index'));
-            if (!Number.isNaN(idx) && idx !== lastActiveIdxRef.current) {
-              lastActiveIdxRef.current = idx;
-              setActiveIndex(idx);
-              selectFlavour(FLAVOURS[idx].id);
-            }
-          }
-        });
-      },
-      { threshold: 0.55 }
-    );
+    const activatePanel = (idx) => {
+      if (!Number.isNaN(idx) && idx !== lastActiveIdxRef.current) {
+        lastActiveIdxRef.current = idx;
+        setActiveIndex(idx);
+        selectFlavour(FLAVOURS[idx].id);
+      }
+    };
 
-    cards.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
+    if (reducedMotion) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              activatePanel(Number(entry.target.getAttribute('data-panel-index')));
+            }
+          });
+        },
+        { threshold: 0.55 }
+      );
+      cards.forEach((el) => observer.observe(el));
+      return () => observer.disconnect();
+    }
+
+    // Touch-synced GSAP ScrollTrigger for mobile stacked panels: tracks active flavour & adds gentle scroll depth
+    const ctx = gsap.context(() => {
+      cards.forEach((card) => {
+        const idx = Number(card.getAttribute('data-panel-index'));
+        const content = card.querySelector('.mobile-panel-content');
+
+        ScrollTrigger.create({
+          trigger: card,
+          start: 'top 55%',
+          end: 'bottom 45%',
+          onEnter: () => activatePanel(idx),
+          onEnterBack: () => activatePanel(idx),
+        });
+
+        if (content) {
+          gsap.fromTo(
+            content,
+            { y: 26, opacity: 0.85 },
+            {
+              y: -14,
+              opacity: 1,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: card,
+                start: 'top bottom',
+                end: 'bottom top',
+                scrub: 0.35,
+              },
+            }
+          );
+        }
+      });
+    }, container);
+
+    return () => ctx.revert();
   }, [isDesktop, reducedMotion, selectFlavour]);
 
   const handleSelectPanel = useCallback(
@@ -310,7 +359,11 @@ export default function FlavourPanels({ lenisRef }) {
       } else {
         const panelEl = sectionRef.current?.querySelector(`[data-panel-index="${idx}"]`);
         if (panelEl) {
-          panelEl.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+          if (lenisRef?.current && !reducedMotion) {
+            lenisRef.current.scrollTo(panelEl, { offset: 0, duration: 0.95 });
+          } else {
+            panelEl.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+          }
         }
         lastActiveIdxRef.current = idx;
         setActiveIndex(idx);
@@ -335,7 +388,7 @@ export default function FlavourPanels({ lenisRef }) {
         ))}
 
         {/* Compact clickable flavour jump pill bar */}
-        <div className="sticky bottom-4 z-30 flex justify-end px-4 pb-4 pointer-events-none">
+        <div className="sticky bottom-3 z-30 flex justify-center sm:justify-end px-4 pb-4 -mt-14 pointer-events-none">
           <div
             role="tablist"
             aria-label="Flavour panel selector"
